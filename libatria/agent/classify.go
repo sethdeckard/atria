@@ -14,6 +14,46 @@ var detectableAgents = []Type{
 	Codex,
 	OpenCode,
 	Copilot,
+	Maki,
+}
+
+// makiChromePattern matches Maki's status bar: its mode label is [BUILD],
+// [PLAN], or [BASH] depending on mode and bash input. The bar is live chrome —
+// it renders every frame below the content, so a transcript can quote its
+// text but not dock it under a dialog.
+var makiChromePattern = regexp.MustCompile(`\[(?:BUILD|PLAN|BASH)\]`)
+
+// makiBoxBottomPattern matches the closing border of a dialog's box
+// ("╰────────╯").
+var makiBoxBottomPattern = regexp.MustCompile(`^\s*╰[─╯]*\s*$`)
+
+// makiDialogScan is how far below a matched Maki dialog row the box's closing
+// border can sit. The dialog is about eleven rows tall, so its title row and
+// footer rows both reach it within this window.
+const makiDialogScan = 14
+
+// makiDialogDocked confirms a Maki needs_input match as the live permission
+// dialog rather than its text quoted in the transcript: the box's closing
+// border below the matched row must sit directly above a status-bar chrome
+// row. The dialog docks in place of the composer, nothing between it and the
+// status bar; a quoted paste in the conversation always has the composer's
+// separators and prompt (or more conversation) between the pasted box and
+// the bar, so its border is never followed by chrome. The check matters
+// because a conversation can quote the dialog verbatim — a model explaining
+// its permission system does — and its rows land in the bottom region while
+// the message streams or the reader scrolls.
+func makiDialogDocked(lines []string, i int) bool {
+	limit := i + makiDialogScan
+	if limit >= len(lines) {
+		limit = len(lines) - 1
+	}
+	for j := i + 1; j <= limit; j++ {
+		if makiBoxBottomPattern.MatchString(lines[j]) {
+			next := j + 1
+			return next < len(lines) && makiChromePattern.MatchString(lines[next])
+		}
+	}
+	return false
 }
 
 func normalizeScreenText(s string) string {
@@ -34,6 +74,16 @@ var brandedAgentPatterns = map[Type][]*regexp.Regexp{
 	},
 	Copilot: {
 		regexp.MustCompile(`(?m)^\s*GitHub Copilot\b`),
+	},
+	Maki: {
+		// Reply and tool rows carry a "maki>" prefix ("maki> done.", "⠇ bash>...").
+		regexp.MustCompile(`(?m)^\s*maki>`),
+		// Fresh-session input placeholder.
+		regexp.MustCompile(`(?m)^\s*❯\s*Ask maki to\b`),
+		// Startup banner tagline.
+		regexp.MustCompile(`(?m)^\s*the efficient coder\s*$`),
+		// Exit screen's resume hint ("maki -r <session id>").
+		regexp.MustCompile(`(?m)^\s*maki -r \S+`),
 	},
 }
 
@@ -223,6 +273,11 @@ func classifyLines(lines []string, agentType Type) (Status, int) {
 		}
 		status := ClassifyOutput(line, agentType)
 		if status == "" {
+			continue
+		}
+		// A Maki needs_input match must be the live dialog (see
+		// makiDialogDocked), not the dialog's text quoted in the transcript.
+		if status == StatusNeedsInput && agentType == Maki && !makiDialogDocked(lines, i) {
 			continue
 		}
 		// Only trust active statuses from the bottom region
@@ -483,6 +538,12 @@ func hasAgentScreen(content string, agentType Type, includeIdle bool) bool {
 		}
 		for _, re := range patterns.NeedsInput {
 			if re.MatchString(line) {
+				// A Maki needs_input match must be the live dialog (see
+				// makiDialogDocked), not the dialog's text quoted in the
+				// transcript.
+				if agentType == Maki && !makiDialogDocked(lines, i) {
+					break
+				}
 				return true
 			}
 		}

@@ -28,6 +28,7 @@ Don't use tmux or a fancy terminal? No problem. atria's built-in terminal launch
 - **Codex** (`codex`)
 - **OpenCode** (`opencode`)
 - **GitHub Copilot** (`copilot`)
+- **Maki** (`maki`)
 
 ## Quick Start
 
@@ -239,7 +240,7 @@ atria reads the bottom of each agent's terminal screen every few seconds and mat
 
 ### Which agents are supported?
 
-Claude Code, Codex, OpenCode, and GitHub Copilot — terminal-oriented agents that can be launched and monitored from the command line.
+Claude Code, Codex, OpenCode, GitHub Copilot, and Maki — terminal-oriented agents that can be launched and monitored from the command line.
 
 ## Debug
 

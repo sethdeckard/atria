@@ -2,14 +2,20 @@ package agent
 
 import (
 	"path"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
+
+// makiNamePattern matches "maki" as a whole word, so a title that merely
+// contains it ("making progress") doesn't name the agent.
+var makiNamePattern = regexp.MustCompile(`(?i)\bmaki\b`)
 
 // Detect returns the agent type a session title names, or "" when the title
 // isn't an agent's. Matching is case-insensitive on the product name, with
 // two glyph shortcuts: Claude Code titles start with one of ✳ ✻ ✶ ✽ ✢, or
 // with the ◐ ◓ ◑ ◒ spinner while it works, and Copilot titles start with 🤖.
+// Maki sets no title of its own, so only a user-set pane title names it.
 // A title can stop naming the agent while it still runs (the user or the
 // terminal can retitle the pane), so a "" result on a session you already
 // track is not evidence the agent exited; see HasScreen for that.
@@ -30,6 +36,10 @@ func Detect(name string) Type {
 
 	if strings.Contains(lower, "codex") {
 		return Codex
+	}
+
+	if makiNamePattern.MatchString(name) {
+		return Maki
 	}
 
 	return ""
@@ -67,7 +77,7 @@ func ExtractActivity(name, job string) string {
 	// If the result is just a known product name, return "" so the UI
 	// shows "idle" instead of the product name as activity.
 	switch strings.ToLower(s) {
-	case "claude code", "claude", "codex", "openai codex", "opencode", "github copilot", "copilot", "cd":
+	case "claude code", "claude", "codex", "openai codex", "opencode", "github copilot", "copilot", "maki", "the efficient coder", "cd":
 		return ""
 	}
 

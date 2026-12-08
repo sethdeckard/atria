@@ -119,6 +119,56 @@ func TestIdentifyUngatedAlwaysReadsScreenForUnknownTitle(t *testing.T) {
 	}
 }
 
+// makiIdleScreen is Maki idling after a turn that left no reply row: a bare
+// prompt that reads as Claude's too, so only the process can name the agent.
+const makiIdleScreen = "you> summarize\n● bash> ls (1 line)\n❯ \n [BUILD]  /tmp/proj:master  7.1k/1.0m (0%)"
+
+func TestIdentifyUngatedFallsBackToProcessType(t *testing.T) {
+	b := newFake()
+	b.setScreen("s1", makiIdleScreen)
+	stubLookup(t, processLookup{
+		Procs: procs("-zsh", "maki"),
+		Proc:  terminal.Process{PID: 101, Argv: []string{"maki"}},
+		Type:  agent.Maki,
+		Seen:  true,
+	})
+	id := Identify(b, terminal.Session{ID: "s1", Name: "zsh"}, IdentifyOptions{})
+	if !id.OK() || id.Type != agent.Maki || id.Process.PID != 101 || id.Skip != SkipNone {
+		t.Fatalf("ungated process-type fallback = %+v", id)
+	}
+}
+
+func TestIdentifyGatedFallsBackToProcessType(t *testing.T) {
+	b := newFake()
+	b.setVar("s1", "path", "/home/me/projects/app")
+	b.setScreen("s1", makiIdleScreen)
+	stubLookup(t, processLookup{
+		Procs: procs("-zsh", "maki"),
+		Proc:  terminal.Process{PID: 101, Argv: []string{"maki"}, Cwd: "/home/me/projects/app"},
+		Type:  agent.Maki,
+		Seen:  true,
+	})
+	id := Identify(b, terminal.Session{ID: "s1", Name: "zsh"}, IdentifyOptions{WatchDirs: []string{"/home/me/projects"}})
+	if !id.OK() || id.Type != agent.Maki || id.Dir != "/home/me/projects/app" || !id.Gated {
+		t.Fatalf("gated process-type fallback = %+v", id)
+	}
+}
+
+func TestIdentifyScreenBeatsProcessType(t *testing.T) {
+	b := newFake()
+	b.setScreen("s1", codexScreen)
+	stubLookup(t, processLookup{
+		Procs: procs("-zsh", "maki"),
+		Proc:  terminal.Process{PID: 101, Argv: []string{"maki"}},
+		Type:  agent.Maki,
+		Seen:  true,
+	})
+	id := Identify(b, terminal.Session{ID: "s1", Name: "zsh"}, IdentifyOptions{})
+	if !id.OK() || id.Type != agent.Codex {
+		t.Fatalf("screen over process = %+v", id)
+	}
+}
+
 func TestResolveProcessWithoutTTYOrPidIsZero(t *testing.T) {
 	b := newFake()
 	p, typ := ResolveProcess(b, terminal.Session{ID: "s1"})

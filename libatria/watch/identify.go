@@ -114,7 +114,8 @@ func (id Identity) OK() bool {
 // or that saw a client hosting programs elsewhere (ssh, mosh, et, tmux,
 // screen, zellij, docker, podman, kubectl, nerdctl) or an interpreter
 // running a script FindProcess doesn't recognize, can't confirm the agent,
-// so the title decides, and the screen when the title names none.
+// so the title decides, the screen when the title names none, and the
+// process's own type when neither does.
 //
 // The process lookup is best-effort; when it resolves a cwd, that cwd can
 // exclude the session from the watch directories.
@@ -146,7 +147,7 @@ func Identify(b terminal.Backend, sess terminal.Session, opts IdentifyOptions) I
 				id.Skip = skip
 				return id
 			}
-			inferFromScreen(b, sess, lines, &id)
+			inferFromScreen(b, sess, lines, l.Type, &id)
 		}
 		if id.Type != "" {
 			if !looked {
@@ -183,12 +184,18 @@ func Identify(b terminal.Backend, sess terminal.Session, opts IdentifyOptions) I
 	}
 	id.Type = agent.Detect(sess.Name)
 	if id.Type == "" {
-		inferFromScreen(b, sess, lines, &id)
+		inferFromScreen(b, sess, lines, l.Type, &id)
 	}
 	return id
 }
 
-func inferFromScreen(b terminal.Backend, sess terminal.Session, lines int, id *Identity) {
+// inferFromScreen spends a screen read and takes the agent type from the
+// screen. processType is the type the TTY's process lookup named, used when
+// the screen names none: some agents (Maki) set no title and idle on screens
+// their inference rules can't tell apart from another agent's, while the
+// agent binary running on the TTY says exactly which one it is. It is set
+// only when the lookup saw the TTY and found a known agent binary there.
+func inferFromScreen(b terminal.Backend, sess terminal.Session, lines int, processType agent.Type, id *Identity) {
 	content, err := b.ReadScreen(sess.ID, lines)
 	if err != nil {
 		id.Skip = SkipScreenReadFailed
@@ -198,6 +205,9 @@ func inferFromScreen(b terminal.Backend, sess terminal.Session, lines int, id *I
 	id.Screen = content
 	id.Observed = true
 	id.Type = agent.InferFromScreen(content)
+	if id.Type == "" {
+		id.Type = processType
+	}
 	if id.Type == "" {
 		id.Skip = SkipUnknownTitleAndScreen
 	}

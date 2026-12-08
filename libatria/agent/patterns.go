@@ -118,6 +118,37 @@ var openCodePatterns = &Patterns{
 	},
 }
 
+// Maki replaces its composer with the dialog while a permission is pending, so
+// the dialog's footer sits just above the status line and the footer rows are
+// in the bottom region; its title ("Permission Required") usually isn't.
+// Both patterns match only the dialog's own boxed rows — conversations quote
+// the dialog verbatim (a model explaining its permission system does), so a
+// loose "Permission Required" or "n Deny" in prose must not classify as
+// needs_input. classifyLines additionally requires the dialog to be docked
+// (makiDialogDocked), which quoted rows in the transcript never are.
+var makiPatterns = &Patterns{
+	NeedsInput: []*regexp.Regexp{
+		regexp.MustCompile(`╭ Permission Required ─+`), // dialog title, with its border
+		hint(`n Deny\s+d Deny project`),                // dialog's deny row; the y Allow row is one above
+	},
+	Working: []*regexp.Regexp{
+		// While a turn runs a braille spinner frame prefixes the bottom status
+		// line ("⠦ [BUILD] …") and each active tool row ("⠇ bash> List
+		// directory contents …"). Completed tool rows use ● instead.
+		regexp.MustCompile(`^\s*[\x{2800}-\x{28FF}]\s+(?:\[|\S+>)`),
+	},
+	WorkingExclude: []*regexp.Regexp{},
+	Idle: []*regexp.Regexp{
+		regexp.MustCompile(`❯`), // input prompt, bare or with a placeholder ("Ask maki to …")
+		// The status line's token readout ("0/1.0m (0%)", "133.4k/1.0m (13%)",
+		// optionally " $0.402"). format_tokens renders sizes as "123",
+		// "133.4k", or "1.0m". The mode label beside it is [BUILD], [PLAN], or
+		// [BASH] depending on mode and bash input, so the readout is the
+		// stable part.
+		regexp.MustCompile(`\d[\d.]*(?:k|m)?/[0-9.]+[km]? \(\d+%\)`),
+	},
+}
+
 var copilotPatterns = &Patterns{
 	NeedsInput: []*regexp.Regexp{
 		regexp.MustCompile(`Do you trust the files in this folder`), // folder-trust prompt
@@ -141,6 +172,7 @@ var registry = map[Type]*Patterns{
 	Codex:    codexPatterns,
 	OpenCode: openCodePatterns,
 	Copilot:  copilotPatterns,
+	Maki:     makiPatterns,
 }
 
 // Shared patterns that apply to all agent types. ClassifyOutput's doc

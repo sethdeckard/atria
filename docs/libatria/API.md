@@ -368,6 +368,7 @@ const (
     Codex    Type = "codex"
     OpenCode Type = "opencode"
     Copilot  Type = "copilot"
+    Maki     Type = "maki"
 )
 
 type Status string

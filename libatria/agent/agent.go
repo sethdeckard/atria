@@ -10,6 +10,7 @@ const (
 	Codex    Type = "codex"
 	OpenCode Type = "opencode"
 	Copilot  Type = "copilot"
+	Maki     Type = "maki"
 )
 
 // Status is what an agent is doing, as read from its screen.
@@ -25,7 +26,7 @@ const (
 )
 
 // Types returns the supported agents in this order: Claude, Codex, OpenCode,
-// Copilot. The slice is a fresh copy each call.
+// Copilot, Maki. The slice is a fresh copy each call.
 func Types() []Type {
 	out := make([]Type, len(detectableAgents))
 	copy(out, detectableAgents)

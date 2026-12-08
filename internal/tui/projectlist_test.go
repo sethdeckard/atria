@@ -145,6 +145,7 @@ func TestAgentTypeLabel(t *testing.T) {
 		{agent.Codex, "Codex"},
 		{agent.OpenCode, "OpenCode"},
 		{agent.Copilot, "Copilot"},
+		{agent.Maki, "Maki"},
 		{"mystery", "Mystery"}, // fallback capitalizes first letter
 	}
 	for _, tt := range tests {

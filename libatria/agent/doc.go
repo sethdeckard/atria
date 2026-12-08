@@ -1,6 +1,6 @@
 // Package agent identifies AI coding agents (Claude Code, Codex, OpenCode,
-// GitHub Copilot) from what a terminal shows and classifies what they are
-// doing.
+// GitHub Copilot, Maki) from what a terminal shows and classifies what they
+// are doing.
 //
 // The package has four layers. The vocabulary is [Type] and [Status]: a
 // Type's string value is the agent's CLI binary name, and a Status is one of
