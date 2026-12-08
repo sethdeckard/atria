@@ -89,6 +89,9 @@ var (
 
 	agentCopilotStyle = lipgloss.NewStyle().
 				Foreground(lipgloss.AdaptiveColor{Light: "#b04080", Dark: "#e070b0"})
+
+	agentMakiStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.AdaptiveColor{Light: "#1f7d6d", Dark: "#5ec4ae"})
 )
 
 var selectedBg lipgloss.TerminalColor = lipgloss.AdaptiveColor{Light: "#d0d0ff", Dark: "#3a3a5c"}
@@ -192,6 +195,9 @@ func ApplyANSITheme() {
 	agentCopilotStyle = lipgloss.NewStyle().
 		Foreground(lipgloss.Color("5"))
 
+	agentMakiStyle = lipgloss.NewStyle().
+		Foreground(lipgloss.Color("6"))
+
 	selectedBg = lipgloss.Color("4")
 	useReverseSelection = true
 }
@@ -284,6 +290,9 @@ func ApplyDefaultTheme() {
 
 	agentCopilotStyle = lipgloss.NewStyle().
 		Foreground(lipgloss.AdaptiveColor{Light: "#b04080", Dark: "#e070b0"})
+
+	agentMakiStyle = lipgloss.NewStyle().
+		Foreground(lipgloss.AdaptiveColor{Light: "#1f7d6d", Dark: "#5ec4ae"})
 
 	selectedBg = lipgloss.AdaptiveColor{Light: "#d0d0ff", Dark: "#3a3a5c"}
 	useReverseSelection = false

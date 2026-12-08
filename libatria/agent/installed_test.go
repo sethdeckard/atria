@@ -27,7 +27,7 @@ func TestTypesReturnsCopy(t *testing.T) {
 	if b := Types(); b[0] == "mutated" {
 		t.Fatal("Types() returned shared backing storage")
 	}
-	if len(a) != 4 {
-		t.Fatalf("expected 4 types, got %d", len(a))
+	if len(a) != 5 {
+		t.Fatalf("expected 5 types, got %d", len(a))
 	}
 }

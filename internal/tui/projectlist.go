@@ -401,6 +401,7 @@ var agentTypeInfo = map[agent.Type]struct {
 	agent.Codex:    {"Codex", agentCodexStyle},
 	agent.OpenCode: {"OpenCode", agentOpenCodeStyle},
 	agent.Copilot:  {"Copilot", agentCopilotStyle},
+	agent.Maki:     {"Maki", agentMakiStyle},
 }
 
 func agentTypeLabel(t agent.Type) string {

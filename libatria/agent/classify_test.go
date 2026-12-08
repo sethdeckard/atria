@@ -51,6 +51,15 @@ func TestClassifyOutput(t *testing.T) {
 		{"opencode working", "■ ..... esc interrupt", OpenCode, StatusWorking},
 		{"opencode idle footer", "ctrl+t variants  tab agents  ctrl+p commands", OpenCode, StatusIdle},
 
+		// Maki patterns
+		{"maki permission dialog", "╭ Permission Required ─────────────────╮", Maki, StatusNeedsInput},
+		{"maki permission deny row", "│  n Deny   d Deny project (this session)  D Deny-always (all, saved)   │", Maki, StatusNeedsInput},
+		{"maki working status line", " ⠦ [BUILD]   /tmp/proj:master  opencode-go/glm-5.3-flash [high] [yolo]  0/1.0m (0%)", Maki, StatusWorking},
+		{"maki working tool row", "⠇ bash> List directory contents      10:04:56", Maki, StatusWorking},
+		{"maki idle prompt", "❯ Ask maki to profile and improve performance...", Maki, StatusIdle},
+		{"maki idle bare prompt", "❯", Maki, StatusIdle},
+		{"maki idle status line", "[BUILD]   /tmp/proj:master  opencode-go/glm-5.3-flash [high] [yolo]  0/1.0m (0%)", Maki, StatusIdle},
+
 		// Shared patterns (work for any agent type)
 		{"shared bell character", "\x07", Claude, StatusNeedsInput},
 		{"shared bell with text", "prompt\x07here", Codex, StatusNeedsInput},
@@ -445,6 +454,30 @@ func TestHasScreen(t *testing.T) {
 			true,
 		},
 		{
+			"maki working status line",
+			"some output\n ⠦ [BUILD]   /tmp/proj:master  0/1.0m (0%)",
+			Maki,
+			true,
+		},
+		{
+			"maki working tool row",
+			"some output\n⠇ bash> List directory contents",
+			Maki,
+			true,
+		},
+		{
+			"maki permission dialog docked",
+			"some output\n" + makiPermissionDialog,
+			Maki,
+			true,
+		},
+		{
+			"maki idle status line",
+			"some output\n[BUILD]   /tmp/proj:master  0/1.0m (0%)",
+			Maki,
+			true,
+		},
+		{
 			"cross-agent isolation: claude prompt on codex screen",
 			"some output\n❯ ",
 			Codex,
@@ -561,6 +594,26 @@ func TestInferFromScreen(t *testing.T) {
 			name:    "opencode product text",
 			content: "OC | Editing file (opencode)\nctrl+p commands",
 			want:    OpenCode,
+		},
+		{
+			name:    "maki product text",
+			content: "maki> hello from maki\n❯ ",
+			want:    Maki,
+		},
+		{
+			name:    "maki placeholder text",
+			content: "❯ Ask maki to profile and improve performance...",
+			want:    Maki,
+		},
+		{
+			name:    "maki banner text",
+			content: "maki\nthe efficient coder\nCtrl+H help · /help in chat\n❯ ",
+			want:    Maki,
+		},
+		{
+			name:    "maki working pattern",
+			content: "some output\n ⠦ [BUILD]   /tmp/proj:master  0/1.0m (0%)",
+			want:    Maki,
 		},
 		{
 			name:    "plain shell stays unknown",
@@ -925,5 +978,64 @@ func TestPromptTextSkipsQuestionsInOptions(t *testing.T) {
 				t.Errorf("PromptText() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// makiPermissionDialog is Maki's live permission dialog, docked in place of
+// the composer with the status bar directly below its closing border.
+const makiPermissionDialog = "you> summarize\n" +
+	"╭ Permission Required ────────────────────────────────────────────────────────────────────────────────────────────────╮\n" +
+	"│                                                                                                                      │\n" +
+	"│  tool  bash                                                                                                          │\n" +
+	"│  scope ls -la                                                                                                        │\n" +
+	"│  allow ls *                                                                                                          │\n" +
+	"│  folder not trusted, project answers last for this session only                                                      │\n" +
+	"│                                                                                                                      │\n" +
+	"│  y Allow  a Project (this session)       A Always (all projects, saved)  s Session                                   │\n" +
+	"│  n Deny   d Deny project (this session)  D Deny-always (all, saved)                                                  │\n" +
+	"│                                                                                                                      │\n" +
+	"╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n" +
+	" [BUILD]                              /tmp/proj:master  opencode-go/glm-5.3-flash [high]  7.1k/1.0m (0%) $0.001"
+
+// makiQuotedDialog is the same dialog pasted verbatim into a conversation —
+// the model explaining its permission system does — followed by the
+// conversation's own composer rows, so the pasted box is not docked.
+const makiQuotedDialog = "you> explain your permission system\n" +
+	"maki> A tool call asks first. The dialog looks like this:\n" +
+	"╭ Permission Required ────────────────────────────────────────────────────────────────────────────────────────────────╮\n" +
+	"│                                                                                                                      │\n" +
+	"│  tool  bash                                                                                                          │\n" +
+	"│  scope ls -la                                                                                                        │\n" +
+	"│  y Allow  a Project (this session)       A Always (all projects, saved)  s Session                                   │\n" +
+	"│  n Deny   d Deny project (this session)  D Deny-always (all, saved)                                                  │\n" +
+	"│                                                                                                                      │\n" +
+	"╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n" +
+	"That is the whole dialog.\n" +
+	"────\n" +
+	"❯ \n" +
+	"────\n" +
+	" [BUILD]                              /tmp/proj:master  opencode-go/glm-5.3-flash [high]  7.1k/1.0m (0%) $0.001"
+
+func TestMakiNeedsInputRequiresDockedDialog(t *testing.T) {
+	if status, line := ClassifyScreen(makiPermissionDialog, Maki); status != StatusNeedsInput {
+		t.Errorf("live dialog classified %q (line %q), want needs_input", status, line)
+	}
+	if status, _ := ClassifyScreen(makiQuotedDialog, Maki); status != StatusIdle {
+		t.Errorf("quoted dialog classified %q, want idle", status)
+	}
+	if HasScreen(makiPermissionDialog, Maki) != true {
+		t.Error("HasScreen live dialog = false, want true")
+	}
+	if HasScreen(makiQuotedDialog, Maki) != true {
+		t.Error("HasScreen quoted dialog = false, want true (idle prompt counts)")
+	}
+}
+
+func TestMakiPlanModeStatusLine(t *testing.T) {
+	screen := "you> plan the refactor\n" +
+		"❯ \n" +
+		" [PLAN]   /tmp/proj:master  opencode-go/glm-5.3-flash [high] [workflow]  133.4k/1.0m (13%) $0.402"
+	if status, line := ClassifyScreen(screen, Maki); status != StatusIdle {
+		t.Errorf("plan-mode screen classified %q (line %q), want idle", status, line)
 	}
 }

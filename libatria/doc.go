@@ -6,8 +6,8 @@
 // subpackages. terminal defines the Backend interface,
 // the six terminal clients (iTerm2, tmux, kitty, WezTerm, DeviceTerm, and a
 // built-in PTY multiplexer), and the composite and cache that combine them.
-// agent identifies Claude Code, Codex, OpenCode, and GitHub Copilot from a
-// title or a screen and classifies what they are doing. watch turns screen
+// agent identifies Claude Code, Codex, OpenCode, GitHub Copilot, and Maki
+// from a title or a screen and classifies what they are doing. watch turns screen
 // reads into status transitions and runs a poller that emits events. This
 // package sits on top: [Open] probes the terminals you name, picks the one
 // you are running inside as the launch primary, and hands back a [Stack]

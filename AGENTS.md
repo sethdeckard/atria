@@ -103,7 +103,7 @@ libatria/                        # Public library; see docs/libatria/README.md a
 
 - Two-step send for raw-mode TUI agents: `SendText(text)`, 50ms sleep, `SendText("\r")`
 - Session list cached with 5s TTL, invalidated after mutations
-- Agent detection: `✳` prefix or "claude" -> Claude; "opencode" -> OpenCode; "codex" -> Codex
+- Agent detection: `✳` prefix or "claude" -> Claude; "opencode" -> OpenCode; "codex" -> Codex; "maki" -> Maki. Maki sets no terminal title, so `watch.Identify` falls back to its type from the agent process on the TTY when the screen names no agent
 - Config uses TOML at `~/.config/atria/config.toml`
 - Multiple agents per directory: sessions keyed by SessionID, not ProjectDir
 - Bell notification: write `\a` to `/dev/tty` (not stderr) to work through Bubble Tea
